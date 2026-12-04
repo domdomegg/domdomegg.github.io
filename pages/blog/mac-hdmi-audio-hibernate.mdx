@@ -1,0 +1,94 @@
+---
+title: "Fixing Mac HDMI audio that breaks after hibernating"
+publishedOn: "2026-12-04"
+highvol: true
+---
+
+My MacBook stopped playing audio through my monitor. The monitor still showed up as an output and looked selected, but nothing played. Apps froze for about 10 seconds whenever they tried to play anything. The built-in speakers worked fine. Nothing fixed it except a reboot.
+
+This seems to plague many Apple Silicon MacBooks that play audio to an external output (often over HDMI in some form, either directly or via a USB-C adapter). Lots of people online describe the same symptoms after sleep:
+
+On Apple's forum:
+
+- [MacBook Pro M1 2020 Skipping Video/Audio via HDMI](https://web.archive.org/web/20261116091937/https://discussions.apple.com/thread/254736333) (1,845 "me too"s; "only after waking up from sleep … only rebooting helps")
+- [Apple Silicon (M chip) no sound on HDMI output after awake from sleep](https://web.archive.org/web/20261118142717/https://discussions.apple.com/thread/255986643)
+- [Audio over HDMI keeps failing](https://web.archive.org/web/20261119141436/https://discussions.apple.com/thread/256177850)
+- [MacBook Air M1: No sound from external speakers via monitor](https://web.archive.org/web/20261114093754/https://discussions.apple.com/thread/256191005) (LG monitor; restarting coreaudiod didn't help, shutting down did)
+- [Media playback disabled randomly - Macbook Pro, Tahoe](https://web.archive.org/web/20261114143554/https://discussions.apple.com/thread/256190280) ("always after a sleep state"; a restart fixes it)
+- [No sound in external monitor … after connected Macbook Air M1 goes to sleep](https://web.archive.org/web/20261118102910/https://discussions.apple.com/thread/253223674) (Big Sur, 2021)
+- [Audio output not working through HDMI](https://web.archive.org/web/20261116194200/https://discussions.apple.com/thread/252385227) (M1 Mac mini, Big Sur, 2021)
+
+Apple closed this forum in November 2026, so these link to archived copies.
+
+On Reddit:
+
+- [Audio over HDMI always stops working](https://www.reddit.com/r/macbookrepair/comments/1o4nuf1/) (M1 MacBook Pro to a TV; only a restart fixes it)
+- [All media playback stops working after display sleep](https://www.reddit.com/r/macmini/comments/1x2rvs6/) (M2 Pro Mac mini with an LG monitor over DisplayPort)
+- [Audio/YouTube completely breaks after every sleep or reboot](https://www.reddit.com/r/MacOS/comments/1y1bzu9/) (M2 Mac mini, macOS 27.2.1)
+- [Audio and video playback stopped after selecting monitor as audio output](https://www.reddit.com/r/macbook/comments/1vj4bba/) (M4 MacBook Air over USB-C to HDMI)
+
+People have also written tools to work around it, such as [LoudStation](https://github.com/juanjsebgarcia/loudstation), whose README describes the same symptoms and the same 10 second hang.
+
+In my case this was on my M2 Pro MacBook Pro running macOS 27.2.1, with an LG 4K monitor over USB-C to HDMI.
+
+**The cause:** Macs sometimes hibernate, for example if their batteries run flat. macOS works out audio timestamps by subtracting the total time the Mac has been asleep from a clock on a separate chip. Hibernating resets that chip's clock to zero, but the asleep total keeps counting. The subtraction goes negative, macOS rounds it up to 0, and audio never starts. (This cause also means that waiting causes it to fix itself. Once the Mac has been awake longer than it was asleep before the hibernate, audio works again. This weird behaviour made root causing this even harder!)
+
+Apple can fix this (details below). Until then, there's not much users can do apart from:
+1. avoiding hibernation
+2. restarting when it happens
+
+## What Apple should change
+
+`AppleSmartIODMA`, the driver for the chip that sends audio to the monitor, should convert the chip's clock using the real offset between the two clocks, instead of assuming they match. It would also help if it reported an error rather than silently returning 0, which turns a timing bug into audio that's dead with no error anywhere. I'm reporting this to Apple through Feedback Assistant.
+
+The rest of this post is the technical detail behind all this.
+
+## Appendix A: Narrowing it down
+
+Most of this research was a combination of me and Claude. And really, mostly Claude. But I'm fairly confident in this given I sanity checked the reasoning + am able to reliably repro both this bug and the waiting fix now!
+
+Initially, none of the usual fixes did anything:
+
+- switching outputs, or restarting `coreaudiod`
+- changing sample rate or display mode
+- sleeping and waking the display
+- replugging the cable, or using the other USB-C port
+
+A small test program showed the problem. Starting the monitor's audio took 10 seconds and failed, while the built-in speakers started instantly:
+
+```
+LG HDR 4K:        AudioDeviceStart took 10.073 s → 'stop', host time 0, 0 callbacks
+MacBook speakers: AudioDeviceStart took 0.032 s, 141 callbacks in 1.5 s
+```
+
+The audio hardware was running fine. But every buffer it finished came back with a timestamp of 0, and macOS won't start playing until it gets a real one.
+
+## Appendix B: Where the 0 comes from
+
+The monitor's audio is handled by a separate chip (Smart IO). Its driver, `AppleSmartIODMA`, takes the chip's timestamp and converts it with this macOS function:
+
+```c
+return ct < mach_absolutetime_asleep ? 0 : ct - mach_absolutetime_asleep;
+```
+
+That only works if the chip's clock has been running since boot. Normal sleep keeps it running. Hibernating cuts its power, so its clock restarts at zero, while `mach_absolutetime_asleep` still holds all the sleep since boot. So every timestamp comes out as 0.
+
+My Mac had hit 1% battery and hibernated, the only time it had ever done so. It had been asleep for 27.7 hours in total since boot.
+
+## Appendix C: Reproducing it
+
+I turned on DTrace (`csrutil enable --without dtrace` in Recovery) to log the chip's raw clock next to the asleep total. Then I forced a hibernate with `pmset -a hibernatemode 25` and `pmset sleepnow`, waited 8.4 minutes, and woke it.
+
+The asleep total was now 485 seconds. Audio stayed broken until the chip's clock passed 485 seconds, then started working with no reboot:
+
+| Time after wake | Chip clock | Asleep total | LG audio |
+|---|---|---|---|
+| 1.8 min | 125 s | 485 s | Broken |
+| 4.2 min | 271 s | 485 s | Broken |
+| 6.7 min | 417 s | 485 s | Broken |
+| **7.9 min** | **490 s** | **485 s** | **Works** |
+| 10.5 min | 649 s | 485 s | Works |
+
+The first good timestamp was exactly 490 − 485 seconds. Afterwards I set `hibernatemode` back to 3.
+
+One thing I'm inferring rather than measuring: that the chip's clock resets because it loses power. It fits every number, but I can't see inside the chip's firmware. Other things that use this chip might also break after hibernating; I only tested audio.
