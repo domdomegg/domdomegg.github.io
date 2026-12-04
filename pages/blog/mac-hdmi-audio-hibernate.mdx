@@ -39,7 +39,9 @@ Apple can fix this (details below). Until then, there's not much users can do ap
 
 ## What Apple should change
 
-`AppleSmartIODMA`, the driver for the chip that sends audio to the monitor, should convert the chip's clock using the real offset between the two clocks, instead of assuming they match. It would also help if it reported an error rather than silently returning 0, which turns a timing bug into audio that's dead with no error anywhere. I'm reporting this to Apple through Feedback Assistant.
+`AppleSmartIODMA`, the driver for the chip that sends audio to the monitor, should convert the chip's clock using the real offset between the two clocks, instead of assuming they match. It would also help if it reported an error rather than silently returning 0, which turns a timing bug into audio that's dead with no error anywhere. I've reported this to Apple as FB25848463.
+
+**If you're affected, please file your own report** in the Feedback Assistant app and mention FB25848463. Apple prioritises bugs that more people report, so each extra report makes a fix more likely.
 
 The rest of this post is the technical detail behind all this.
 
