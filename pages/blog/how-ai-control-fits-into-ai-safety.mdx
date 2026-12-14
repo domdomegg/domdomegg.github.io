@@ -1,0 +1,49 @@
+---
+title: "How does AI Control fit into the broader AI safety picture?"
+publishedOn: "2026-12-14"
+citable: true
+---
+
+If we’re building superintelligence[^1], we need to ensure it is **aligned** and **used well**. Control is key to the first, and supports the second.
+
+## Superintelligence is aligned
+
+[My plan](https://adamjones.me/blog/rough-alignment-plan-early-2025/)[^2]: sprint to a safe human-level alignment researcher. Then use that to align future models.
+
+![Evaluations support three pillars: make models incapable of bad actions, make models not want to do bad actions, and stop models when they try bad actions. These lead to aligned human-level AI, then aligned superintelligence.](../../images/blog/rough-alignment-plan-early-2025/alignment-plan.svg)
+
+I expect we can muddle through to that point by:
+
+- Restricting capabilities: make models too dumb to do bad things
+    - E.g. perhaps limit or unlearn models' offensive cyber/bio capabilities
+- Alignment training: prevent models “wanting” to do bad things
+- Control: block models from doing bad things
+
+Evals make sure we're on track with all these things, and focus attention where we're not.
+
+So control’s aim here is “make AI companies safe enough to get the most safety research returns out of their models as they can”.
+
+This is a constantly moving target, and I don’t think control will be “done” at any point. In some ways, the perfect end state might be to not exist at all because we’re so confident in alignment.
+
+This implies:
+
+- I don’t worry much about post-AGI control (and certainly not now). If we’re worried about controlling those kinds of models, we’ve messed up earlier in the tech tree.
+- Control teams should pay careful attention to friction in safety research, and probably relatively less in other areas. Of course, other areas might be instrumentally important - e.g. AI companies need capabilities, revenue, etc. to reach the point where they have an automated safety researcher, and control teams need to support those areas as necessary.
+
+## Superintelligence is used well
+
+By default, I expect AI to massively concentrate power, and remove leverage from citizens:
+
+- complete economic power (from running the economy, resource curse-esque)
+- complete physical power (from running the military + robotics)
+- complete social power (from gating access to services + if it’s used for mass surveillance)
+
+With existing democratic institutions already fraying (which also are probably further harmed by AI), we could see the [collapse of democracy in the US and broader world, and lock-in a dystopian future](https://adamjones.me/blog/how-agi-could-kill-usa-democracy/).
+
+Control is not a silver bullet here. But improved monitoring of AI use, and in general developing better science of overseeing complex systems - whether that’s swarms of AI agents, or large parts of government machinery (although I guess these might become one and the same) - is very useful for mitigating many of these risks.[^3]
+
+[^1]: I’m a big fan of the world *not* blindly sprinting towards this, e.g. of slowing the pace at which we improve the capabilities of AI models such that risk prevention can keep up.
+
+[^2]: In hindsight something the post missed (but is in [a later one](https://blog.bluedot.org/p/give-ai-companies-something-to-aim)) is accelerating safety-relevant capabilities. E.g. AI companies should be putting efforts into making their models better AI safety researchers.
+
+[^3]: There are also backfire risks here, especially towards mass surveillance or enforcement of “purity testing” of government departments through broad monitoring.
