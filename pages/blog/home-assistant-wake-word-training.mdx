@@ -1,0 +1,271 @@
+---
+title: "What I learnt from training 1,256 Home Assistant Voice wake word models"
+publishedOn: "2026-12-23"
+highvol: true
+---
+
+export const Bars = ({rows, title = 'Wake words caught (%)', note, max = 100, unit = '%'}) => {
+  const w = (v) => v / max * 440;
+  return <svg viewBox={`0 0 760 ${62 + (rows.length * 36)}`} width='100%' role='img' aria-label={title} fontSize='14' fill='currentColor'>
+    <text x='0' y='18' fontSize='15'>{title}</text>
+    <text x='0' y='38' opacity='0.75'>{note}</text>
+    {rows.map(([label, value, runs], i) => <g key={label}>
+      <text x='236' y={73 + (i * 36)} textAnchor='end'>{label}</text>
+      <rect x='250' y={56 + (i * 36)} width={w(value)} height='24' fill={runs.length === 0 ? '#94a3b8' : '#e7000b'}><title>{`${label}: ${value}${unit}`}</title></rect>
+      {runs.map((r, j) => <circle key={j} cx={250 + w(r)} cy={68 + (i * 36)} r='3' fillOpacity='0.7' />)}
+      <text x={258 + w(Math.max(value, ...runs))} y={73 + (i * 36)}>{value.toFixed(1)}</text>
+    </g>)}
+  </svg>;
+};
+
+export const RecordingsChart = () => {
+  const rows = [[1, 43.8], [2, 61.9], [3, 67.8], [10, 82.0], [30, 87.1], [100, 88.3], [300, 88.3], [1000, 88.8]];
+  const runs = [[1, [50.7, 22.9, 77.7, 39.2, 38.5, 56.4, 30.0, 31.8, 7.7, 58.4, 49.6, 39.9, 49.0, 53.8, 77.4, 67.0, 35.7, 18.9, 47.3, 80.3, 64.6, 44.2, 27.7, 41.2, 19.2, 56.7, 45.3, 0.0, 12.4, 69.7]], [2, [62.1, 52.3, 82.4, 60.4, 53.8, 56.1, 76.4, 66.2, 58.8, 73.2, 62.9, 80.5, 61.8, 76.1, 82.5, 68.6, 59.7, 25.1, 58.9, 84.1, 75.6, 61.1, 62.9, 72.0, 50.1, 66.5, 50.0, 6.4, 49.3, 60.1]], [3, [73.6, 58.1, 82.0, 68.6, 52.4, 71.9, 54.1, 76.4, 72.0, 68.8, 71.7, 83.8, 68.0, 74.9, 81.8, 75.9, 67.5, 45.5, 56.1, 84.8, 77.0, 71.9, 35.5, 75.6, 61.5, 65.6, 52.6, 50.0, 78.7, 79.1]], [10, [76.8, 84.5, 90.1, 87.6, 72.6, 81.7, 85.2, 90.3, 88.5, 84.5, 87.8, 80.1, 86.9, 90.5, 88.2, 86.1, 77.7, 70.6, 82.2, 81.4, 80.5, 82.2, 80.5, 82.7, 68.2, 86.8, 86.1, 59.9, 78.1, 81.4]], [30, [86.8, 82.7, 90.3, 92.0, 86.4, 78.1, 89.2, 90.2, 87.8, 91.1, 92.3, 88.5, 88.2, 90.1, 89.2, 91.8, 86.8, 86.6, 86.8, 81.1, 87.2, 89.3, 88.6, 84.4, 75.7, 85.8, 86.5, 84.9, 84.8, 90.6]], [100, [82.8, 92.0, 88.4, 91.6, 92.9, 85.7, 86.9, 91.1, 86.2, 93.8, 91.1, 91.5, 83.9, 89.9, 89.3, 92.0, 89.6, 89.5, 84.5, 81.0, 89.9, 87.6, 89.6, 91.5, 83.2, 83.4, 84.8, 89.3, 84.1, 91.3]], [300, [86.6, 91.6, 88.5, 88.6, 93.8, 79.1, 88.9, 90.6, 88.6, 94.0, 92.5, 92.3, 83.1, 89.8, 90.8, 92.2, 89.3, 88.4, 80.4, 82.5, 89.8, 89.9, 87.6, 91.3, 80.4, 82.7, 84.5, 91.1, 89.6, 89.6]], [1000, [84.5, 88.5, 89.1, 90.8, 91.5, 82.0, 85.4, 94.5, 88.8, 92.9]]];
+  const stock = 50.2;
+  const x = (n) => n === 0 ? 78 : 138 + (Math.log10(n) / 3 * 552);
+  const y = (v) => 340 - (v / 100 * 270);
+  return <svg viewBox='0 0 760 404' width='100%' role='img' aria-label='Wake words caught (%), by number of recordings (log scale)' fontSize='14' fill='currentColor'>
+    <text x='0' y='22' fontSize='15'>Wake words caught (%), by number of recordings (log scale)</text>
+    <text x='0' y='46' opacity='0.75'>Large dots: average. Small dots: each run (30 per size, or 10 at 1,000 recordings).</text>
+    {[0, 20, 40, 60, 80, 100].map((v) => <g key={v}>
+      <line x1='60' x2='720' y1={y(v)} y2={y(v)} stroke='currentColor' strokeOpacity='0.15' />
+      <text x='50' y={y(v) + 5} textAnchor='end' opacity='0.75'>{v}</text>
+    </g>)}
+    <line x1={x(0)} x2={x(1)} y1={y(stock)} y2={y(rows[0][1])} stroke='#e7000b' strokeOpacity='0.5' strokeWidth='2' strokeDasharray='5 4' />
+    <path d={rows.map(([n, v], i) => `${i === 0 ? 'M' : 'L'}${x(n)},${y(v)}`).join(' ')} fill='none' stroke='#e7000b' strokeOpacity='0.5' strokeWidth='2' />
+    <circle cx={x(0)} cy={y(stock)} r='7' fill='#94a3b8' />
+    <text x={x(0) - 2} y={y(stock) - 14} textAnchor='middle'>{stock.toFixed(1)}</text>
+    <text textAnchor='middle'><tspan x={x(0)} y={y(stock) + 25}>Stock</tspan><tspan x={x(0)} y={y(stock) + 42}>model</tspan></text>
+    <text x={x(0)} y='366' textAnchor='middle'>0</text>
+    <g stroke='currentColor' strokeWidth='1.5'><line x1='101' y1='347' x2='107' y2='333' /><line x1='108' y1='347' x2='114' y2='333' /></g>
+    {runs.map(([n, vs]) => vs.map((v, i) => <circle key={`${n}-${i}`} cx={x(n) + 14 + (((i + 1) % 2) * 5)} cy={y(v)} r='2.5' opacity='0.7' />))}
+    {rows.map(([n, v]) => <g key={n}>
+      <circle cx={x(n)} cy={y(v)} r='7' fill='#e7000b'><title>{`${n} recordings, average: ${v}%`}</title></circle>
+      <text x={x(n) - (n < 3 ? 10 : n === 3 ? -0.5 : 6)} y={y(v) + (n === 3 ? 25 : -14)} textAnchor='middle' fontSize={n === 3 ? 12 : 14}>{v.toFixed(1)}</text>
+      <text x={x(n)} y='366' textAnchor='middle'>{n}</text>
+    </g>)}
+    <text x='390' y='392' textAnchor='middle' opacity='0.75'>Recordings</text>
+  </svg>;
+};
+
+I took our Home Assistant Voice PE from catching 46% of my "Okay Nabu" wake words to 90%. Along the way I trained 1,256 models, which left me with a fair bit of data on what actually helps and what doesn't. This post puts everything I learnt in one place, for anyone else training a wake word (and probably me in six months).
+
+The short version: record yourself saying ~30 real commands, record about 30 phrases that aren't the wake word, and augment your recordings (e.g. with time and noise distortion) during training.
+
+<RecordingsChart />
+
+(The rest of this post is heavily Claude-written, with minor edits from me. I expect it'll mostly be fed into other LLMs, so I've put accuracy and completeness ahead of nice prose. Think of it as a reference manual of slop for future wake word training rather than a bedtime read ;))
+
+## How I tested things
+
+Every wake word experiment starts from the same standard recipe and changes a single variable. The recipe fine-tunes the stock "Okay Nabu" model using [microWakeWord](https://github.com/OHF-Voice/micro-wake-word).
+
+| Part of the recipe | What the standard recipe uses |
+|---|---|
+| Wake word clips | 30 recordings of me saying "Okay Nabu, [command]", trimmed to end 0.15 s after "Nabu". Recorded on the Voice PE, using the same audio its wake word model hears |
+| Non-wake-word clips: my voice | 30 recordings of me, also on the Voice PE: roughly half sound-alikes ("Okay, now boo") and half follow-ups ("thanks"). Plus the [command] part of the 30 wake word recordings, starting 0.35 s after "Nabu" |
+| Non-wake-word clips: public audio | microWakeWord's speech, dinner party and no-speech sets, plus synthetic sound-alikes |
+| Augmentation | 5 playback speeds (0.9x to 1.1x), each with 50 random mixes of room echo, noise, EQ and volume, giving 250 copies of each recording |
+| Training | 1,500 steps, batch size 128, learning rate 2e-5 |
+
+**The score is the percentage of 704 held-out wake words caught.** Each model is scored at the most sensitive cutoff that still:
+
+- wakes at most once in 2 hours of audiobooks; and
+- accepts at most 1% of about 1,010 held-out Voice PE clips that aren't the wake word.
+
+**Each setup is trained at least 10 times,** using a different random draw of recordings each time. Every setup gets the same draws, so comparisons are like for like. That's also why the standard recipe's score shifts slightly between charts: it's 87.3% across all 30 runs and 88.3% across the first 10, and each comparison uses the matching runs. I leave out test phrases whose words a run trained on, so the stock model's score varies a little between charts too.
+
+After each difference I give its 95% interval and p-value in brackets, from a paired t-test on the matching runs. I haven't corrected for running many experiments, since they're mostly separate questions. Even if nothing made any difference, though, about one would hit p \< 0.05 by chance alone. I also settled some of the scoring rules, and added runs to some tests, after seeing early results.
+
+Limitations that apply throughout:
+
+- It's one speaker (me), in one home, on one kind of device.
+- Most tests have 10 runs per setup, so differences smaller than about 3 points could easily be missed.
+
+In the charts, grey is the stock model and red is anything I trained. The standard recipe is labelled "(standard)".
+
+## Recording
+
+### The first few recordings help most
+
+**Changed:** The number of "Okay Nabu, [command]" recordings in the dataset.
+
+<RecordingsChart />
+
+For this test, recordings are drawn at random from a larger pool of 1,097. That's why the 30-recording score differs slightly from the standard recipe's elsewhere.
+
+Every size got 30 runs except 1,000 recordings, which got 10. Comparisons use paired t-tests on the matching runs.
+
+**One or two recordings:** results depend heavily on which ones you pick. Runs ranged from 0% to 80% with one recording, and 6% to 84% with two. One recording averaged 43.8%, so it may be no better than not training at all (6.4 points fewer than the stock model, 14.7 fewer to 1.8 more, p = 0.12). Two averaged 61.9%, which does beat the stock model (11.7 more, 5.7 to 17.6 more, p \< 0.001).
+
+**Up to 30 recordings:** ten averaged 82.0%, versus 50.2% for the stock model. That's 14.2 points more than three recordings (10.0 to 18.4 more, p \< 0.001), with 27 of the 30 paired runs improving. Going from 10 to 30 caught another 5.1 points (2.9 to 7.4 more, p \< 0.001).
+
+**Past 30 recordings:** I found no clear gain. Over 30 runs, 100 recordings caught 1.2 points more than 30 (0.2 fewer to 2.5 more, p = 0.09) and 300 caught 1.1 more (0.2 fewer to 2.5 more, p = 0.09). Over 10 runs, 1,000 caught 1.3 more (1.1 fewer to 3.7 more, p = 0.25).
+
+There's probably still a small gain, though. If models are allowed to accept 2% of the non-wake clips instead of 1%, 100 recordings caught 0.9 points more than 30 (0.3 to 1.6 more, p = 0.008) and 300 caught 1.0 more (0.3 to 1.7 more, p = 0.005).
+
+Training always runs for 1,500 steps regardless of dataset size, so this doesn't rule out extra recordings helping with longer training.
+
+### Real commands beat the bare wake word
+
+**Changed:** 30 recordings of "Okay Nabu" on its own, instead of 30 of "Okay Nabu, [command]". Both are trimmed down to just the wake word.
+
+<Bars note='Bars are the mean, dots are the 10 runs.' rows={[
+  ['Stock model', 47.0, []],
+  ['On its own', 72.8, [62.4, 71.2, 82.5, 82.1, 81.8, 69.7, 81.7, 62.8, 68, 65.8]],
+  ['Inside a command (standard)', 88.3, [86.6, 89.2, 89.9, 86.8, 90.3, 83.5, 92, 89.9, 84.4, 90.6]],
+]} />
+
+Bare wake words caught 15.5 points fewer (21.2 to 9.9 fewer, p \< 0.001), and did worse in all 10 paired runs.
+
+### Non-wake phrases help
+
+**Changed:** 0 vs 30 non-wake phrases such as "Okay, no butter" or "Never mind".
+
+<Bars note='Bars are the mean, dots are the 10 runs.' rows={[
+  ['Stock model', 47.0, []],
+  ['0 non-wake phrases', 82.8, [78.8, 82.8, 84.8, 77.8, 85.9, 77.3, 88.5, 85.5, 75.3, 90.8]],
+  ['30 non-wake phrases', 87.3, [82.1, 89.6, 87.8, 86.8, 87.6, 82.1, 91.9, 88.5, 87.6, 88.6]],
+]} />
+
+These are negative samples: they teach the model when not to wake. To isolate their effect, neither version here uses the rest of my commands as negatives; public audio is included in both. Leaving out the 30 phrases caught 4.5 points fewer (7.4 to 1.6 fewer, p = 0.006, from a paired t-test), and did worse in 9 of the 10 paired runs.
+
+### Recording on a laptop vs the actual Voice PE made no clear difference
+
+**Changed:** the same 30 phrases, taken from a MacBook recording at the same time. "Converted" means I matched its audio to the Voice PE's using a 256-tap EQ filter fitted on parallel recordings, plus the Voice PE's volume and background hiss.
+
+<Bars note='Bars are the mean, dots are the 10 runs.' rows={[
+  ['Stock model', 47.0, []],
+  ['Voice PE (standard)', 88.3, [86.7, 89.2, 89.9, 86.8, 90.3, 83.5, 92, 89.9, 84.4, 90.6]],
+  ['Laptop', 86.5, [84.1, 86.9, 91, 88.8, 85.5, 88.2, 88.8, 83.8, 84.1, 84.1]],
+  ['Laptop, converted', 88.0, [85.7, 87.6, 89.9, 89.2, 88.8, 86.7, 89.5, 86.1, 87.5, 89.3]],
+]} />
+
+All the wake words and non-wake clips in the test were recorded on the Voice PE, even for models trained on laptop recordings. So this tests whether laptop recordings work for a model you'll use on a Voice PE.
+
+They probably do, as neither version was clearly different from recording on the Voice PE itself:
+
+- **Laptop:** 1.8 points fewer (4.4 fewer to 0.8 more, p = 0.15)
+- **Laptop, converted:** 0.3 points fewer (2.1 fewer to 1.4 more, p = 0.69)
+
+Converted audio averaged 1.5 points more than unconverted, though that isn't clear either (0.0 to 3.0 more, p = 0.05).
+
+This test had 10 runs per setup, and figures are from a paired t-test on the matching runs.
+
+### Adding extra devices' copies helps a little
+
+**Changed:** two separate tests, because they answer different questions.
+
+- **Swap:** still 30 recordings, spread across five devices (two Voice PEs, two MacBooks and a Pixel).
+- **Bonus:** the same 30 phrases with copies from all five devices, giving 150 recordings.
+
+<Bars note='Bars are the mean, dots are the 30 runs.' rows={[
+  ['Stock model', 48.7, []],
+  ['Voice PE only (standard)', 87.3, [86.7, 89.2, 89.9, 86.8, 90.3, 83.5, 92, 89.9, 84.4, 90.6, 85.1, 84.4, 89.3, 85.5, 86.7, 91.5, 83.8, 82.1, 89.8, 80.1, 87.9, 85.9, 80.4, 88.3, 91.6, 87.4, 89.8, 91, 88.3, 88.1]],
+  ['Swap: 30 over 5 devices', 87.7, [84.8, 89.1, 90.2, 81.4, 85.1, 84, 90.3, 90.1, 86.7, 88.9, 83.7, 88.8, 89.1, 89.3, 89.2, 91.5, 85.7, 85.1, 86.9, 87.8, 86.9, 92.3, 81.8, 88.2, 91.9, 85.8, 91.6, 90.5, 87.2, 88.2]],
+  ['Bonus: 30 on all 5', 88.9, [86.5, 88.8, 92, 89.3, 89.9, 88.1, 90.9, 89.8, 86.5, 91.6, 88.5, 86.8, 88.9, 89.8, 88.9, 87.5, 82.4, 85.8, 90.5, 88.3, 86.9, 88.6, 90.1, 91.3, 91.3, 86.8, 91.5, 90.6, 87.5, 90.1]],
+]} />
+
+Adding the extra devices' copies on top caught 1.5 points more (0.5 to 2.6 more, p = 0.007). It improved 17 of the 30 paired runs, so the gain is small and inconsistent. Swapping caught 0.4 more (0.7 fewer to 1.5 more, p = 0.47), so it isn't clearly different. This test had 30 runs per setup, and figures are from a paired t-test on the matching runs.
+
+## Augmentation
+
+### Augmentation helps, but light works about as well as heavy
+
+**Changed:** the augmentation only.
+
+- **None:** the raw recordings.
+- **Light:** 250 copies of each recording (50 at each of 5 speeds, 0.9x to 1.1x). 15% of copies get room echo, and 50% get background noise 5 to 25 dB quieter than my voice. Volume shifts by -25 to +10 dB before the echo is added. Some copies also get EQ (20%), hiss (20%), a band-stop filter (10%) or a pitch shift (5%).
+- **Heavy:** 250 copies of each recording (50 at each of 5 speeds, 0.9x to 1.1x). 85% of copies get room echo, and 85% get background noise from 15 dB quieter than my voice to 5 dB louder. Volume shifts by -45 to 0 dB before the echo is added. Some copies also get EQ (30%), hiss (25%), a band-stop filter (20%), a pitch shift (10%) or distortion (5%).
+
+<Bars note='Bars are the mean, dots are the 10 runs.' rows={[
+  ['Stock model', 47.0, []],
+  ['None', 79.8, [77.4, 83.5, 70.2, 75.7, 78.8, 77.7, 84.9, 83, 79, 87.9]],
+  ['Light', 86.9, [86.1, 86.4, 88.8, 82.2, 92.2, 83.1, 93.6, 90.8, 83.8, 82]],
+  ['Heavy', 88.3, [86.7, 89.2, 89.9, 86.8, 90.3, 83.5, 92, 89.9, 84.4, 90.6]],
+]} />
+
+No augmentation caught 8.5 points fewer than the standard heavy version (11.9 to 5.1 fewer, p \< 0.001), and did worse in all 10 paired runs. Light augmentation caught 1.4 points fewer than heavy (3.7 fewer to 0.8 more, p = 0.18), so there's no clear difference between the two. Both figures come from a paired t-test.
+
+So it's worth adding at least a little augmentation.
+
+### Matching the device's real volume made no clear difference
+
+**Changed:** the volume of the training copies. The Voice PE picks me up very quietly, at around -60 dB. Because of the training preprocessing, the standard recipe leaves about 80% of its copies 35 to 45 dB louder than that. That looked like a bug, so I tried keeping every copy within -15 to +10 dB of the original recording.
+
+<Bars note='Bars are the mean, dots are the 10 runs.' rows={[
+  ['Stock model', 47.0, []],
+  ['Mostly loud (standard)', 88.3, [86.6, 89.2, 89.9, 86.8, 90.3, 83.5, 92, 89.9, 84.4, 90.6]],
+  ['Realistic volume', 87.9, [84.7, 87.6, 89.6, 88.8, 88.9, 79, 92.5, 93.8, 89.3, 84.5]],
+]} />
+
+"Fixing" it caught 0.5 points fewer (2.9 fewer to 2.0 more, p = 0.68).
+
+The raw training audio is much louder than the test audio, but the model never sees raw audio—it's converted into a spectrogram first, which evens out most of the volume difference. When I boosted 60 test clips by 40 dB, their spectrograms stayed similar (0.89 correlation during speech).
+
+Models trained on mostly loud clips handle either volume fine. Across three of them, they caught 176 of 180 at the original volume and 175 of 180 at 40 dB louder, with the cutoff unchanged. Three models trained only on quiet clips (realistic volume) dropped from 175 to 116, doing much worse on louder audio.
+
+## Synthetic voices
+
+I cloned my voice with Qwen3-TTS, and separately generated "Okay Nabu" in lots of other synthetic voices. Cloning requires no training: you give it a recording and its transcript, and it speaks new phrases in the same voice.
+
+**Changed:**
+
+- **Added clones:** 300 clones on top of 30 real recordings, sampled like any other recording. They were made from 10 other recordings of me, keeping only the ones where Whisper heard "Okay Nabu".
+- **Half weight:** the same setup, except clones and real recordings each make up half of the wake word training.
+- **Only 3 recordings:** 100 clones made from just those 3, added both ways. I didn't filter these, as 5 random clones Whisper had rejected all sounded fine to me.
+- **Only synthetic:** 300 women's and 300 men's voices, with no recordings of me at all.
+
+<Bars note='Bars are the mean, dots are the 10 runs.' rows={[
+  ['Stock model', 47.0, []],
+  ['30 real (standard)', 88.3, [86.6, 89.2, 89.9, 86.8, 90.3, 83.5, 92, 89.9, 84.4, 90.6]],
+  ['30 real + 300 clones', 82.5, [78.6, 86.5, 84.4, 80.7, 78.7, 85.4, 86.4, 88.4, 76, 79.8]],
+  ['30 real + 300, half weight', 89.7, [89.5, 88.1, 90.3, 87.2, 89.8, 88.6, 91.5, 91.2, 89.1, 92]],
+  ['3 real', 67.8, [73.6, 58.1, 82, 68.6, 52.4, 71.9, 54.1, 76.4, 72, 68.8]],
+  ['3 real + 100 clones', 70.3, [68.8, 55.4, 83.2, 72.4, 59.4, 72.6, 66.6, 76.1, 66.6, 82.1]],
+  ['3 real + 100, half weight', 79.1, [74.1, 73.3, 86.5, 82.1, 79.1, 78, 68, 80.5, 81.4, 88.1]],
+  ['Only synthetic', 31.9, [42.2, 43.8, 26.8, 27.3, 41.8, 25.9, 32.4, 27.8, 15.8, 35.5]],
+]} />
+
+**Training only on synthetic voices was by far the worst change I tried** (56.4 points fewer, 62.1 to 50.7 fewer, p \< 0.001). All 10 models also scored worse than the stock model I started from.
+
+With 30 real recordings, clones didn't clearly help. Adding 300 sampled like any other recording caught 5.9 points fewer (8.9 to 2.9 fewer, p = 0.002). At half weight, they made no clear difference (1.4 points more, 0.2 fewer to 3.0 more, p = 0.07).
+
+**With only 3 real recordings, clones helped a lot at half weight.** They caught 11.3 points more than the 3 recordings alone (5.6 to 17.0 more, p = 0.001), and beat them in all 10 paired runs. That averaged 79.1%—not far off the 82.0% I got with 10 real recordings. Sampled like any other recording, they made no clear difference (2.5 points more, 2.2 fewer to 7.3 more, p = 0.26).
+
+So if you can't gather many real recordings at all, clones are worth adding at half weight. Although it would be better, and likely easier, to just record 30 phrases.
+
+## Reducing false wakes
+
+This test uses my full training set instead of the 30-recording recipe, and measures false wakes rather than wake words caught.
+
+### Train on the sounds that fool your model
+
+**Changed:** I added about 15,000 clips that earlier models falsely woke on. Everything else was identical, with five training runs each. The clips came from:
+
+- **Real audio:** about 3,000 clips, found by running the models over hundreds of hours of public recordings such as audiobooks.
+- **Sound-alike phrases:** about 690, found with a genetic search over phonemes and each read by 16 synthetic voices. One early winner was "oh, coy, n-nappily".
+- **Evolved noises:** about 860 sounds, mutated until a model woke at them.
+
+I then counted false wakes across 29 hours of public audio that no model had trained on. Each model's cutoff is set to catch 90% of my 281 held-out wake words (cutoffs of 0.44 to 0.64).
+
+<Bars title='False wakes per hour, with each model set to catch 90% of wake words' note='Lower is better. Bars are the mean, dots are the 5 runs.' max={7} unit=' an hour' rows={[
+  ['Without the clips', 3.49, [1.44, 3.13, 6.46, 3.2, 3.23]],
+  ['With the clips', 0.55, [0.58, 0.41, 0.69, 0.69, 0.38]],
+]} />
+
+Training on the extra clips cut false wakes by 84% on average (68% to 91% fewer, p \< 0.001, from a t-test on the log of the counts). Over the 29 hours, models without them woke 42 to 188 times, and models with them 11 to 20 times.
+
+False wakes per hour fell in all three types of audio:
+
+- **Meetings** (AMI, 8.7 hours): 5.9 to 1.2
+- **General speech** (People's Speech, 15 hours): 3.0 to 0.3
+- **Audiobooks** (5.4 hours): 1.0 to 0.1
+
+The drop is similar if the cutoffs are set to catch 85% or 95% of wake words instead (82% for both).
+
+A second round of 17,000 clips didn't improve things further.
+
+## Try it yourself
+
+My recordings are [on Hugging Face](https://huggingface.co/datasets/domdomegg/home-voice-commands) (CC BY 4.0). They're only my voice, so they're better for testing ideas like these than for training a model for your own home. For that, just record yourself: 30 commands only takes a few minutes.
